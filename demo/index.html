@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수능 영어 지문 난이도 진단기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a teacher's working tool, calm and exact, like a graded test booklet.
+   IDEA: the passage is marked up like a booklet a teacher has gone over with a red OMR pen.
+   PICTURE: the annotated passage beside a scoring card (probability, expected wrong rate, percentile rows).
+   COLOUR and TYPE: booklet white, ink black, OMR red accent; Noto Sans KR for UI, Source Serif 4 for the English passage.
+   LAYOUT: tool at the top (input | scoring card), annotated passage, AI note and export, then how far to trust it. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141519);--panel:light-dark(#f6f6f4,#1d1f24);--ink:light-dark(#1b1b1f,#ececf0);--mute:light-dark(#5f6068,#a2a4ad);--line:light-dark(#dcdcd8,#33353c);--red:light-dark(#d23a52,#ff6b81);--red-soft:light-dark(#fbe3e7,#47222a);--gray:light-dark(#9a9ba3,#6d6f78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{line-height:1.15;text-wrap:balance;margin:0 0 .4em}h1{font-size:clamp(28px,4vw,42px)}h2{font-size:24px}
+.mute{color:var(--mute)}.small{font-size:13.5px}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.band{padding-bottom:12px}
+.lede{max-width:70ch;margin:0}
+</style>
+<header class="band"><div class="wrap">
+  <h1>수능 영어 지문 난이도 진단기</h1>
+  <p class="lede mute">지문을 붙여 넣고 문항 번호를 고르면, 2020~2027학년도 수능·6·9월 모의평가 24회(독해 672문항)로 학습한 모델이 고오답 가능성과 예상 오답률을 계산하고, 같은 유형 기출 지문과 비교해 어디가 어려운지 표시합니다.</p>
+</div></header>
+
+<style>
+.tool{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+@media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}}
+label{font-weight:500;font-size:14px;display:block;margin:14px 0 6px}
+textarea,select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:12px 14px;font-size:16px}
+textarea#passage{min-height:300px;font-family:"Source Serif 4",Georgia,serif;line-height:1.65;resize:vertical}
+textarea#options{min-height:84px;resize:vertical}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.row>div{flex:1 1 200px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg label{margin:0;flex:1;text-align:center;padding:11px 0;cursor:pointer;font-weight:500}
+.seg input{position:absolute;opacity:0}.seg input:checked+span{color:var(--red)}.seg label:has(input:checked){background:var(--red-soft)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.card{background:var(--panel);border-radius:16px;padding:clamp(16px,2.4vw,26px)}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.big .k{font-size:13.5px;color:var(--mute)}.big .v{font-size:clamp(34px,5vw,48px);font-weight:700;line-height:1.05;white-space:nowrap}
+.big .v.red{color:var(--red)}.big .s{font-size:13.5px;color:var(--mute)}
+.cmp{margin:18px 0 6px}.cmp .r{display:grid;grid-template-columns:8.5em 1fr 3.4em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.track{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.fill{height:100%;border-radius:6px;background:var(--gray);transition:width .5s}
+.fill.red{background:var(--red)}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}th{font-weight:500;color:var(--mute);font-size:13px}
+td.num{width:5.5em}.pct{display:flex;align-items:center;gap:8px}.pct .track{flex:1;height:8px}.pct span{width:2.6em;text-align:right;font-variant-numeric:tabular-nums}
+.contrib{font-variant-numeric:tabular-nums;white-space:nowrap}.contrib.up{color:var(--red)}
+.warn{margin:12px 0 0;padding-left:1.2em;font-size:13.5px;color:var(--mute)}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+@media(max-width:600px){.big{grid-template-columns:1fr}.cmp .r{grid-template-columns:7em 1fr 3em}th:nth-child(3),td:nth-child(3){display:none}}
+</style>
+<section class="band" style="padding-top:8px"><div class="wrap tool">
+  <form id="f" autocomplete="off">
+    <label for="passage">영어 지문</label>
+    <textarea id="passage" placeholder="PDF에서 지문을 복사해 붙여 넣으세요. 한국어 각주(*), ①~⑤, (A)(B)(C) 표시는 자동으로 지웁니다."></textarea>
+    <div class="row">
+      <div><label for="itemno">문항 번호 (유형)</label><select id="itemno"></select></div>
+      <div><label>배점</label><div class="seg" role="radiogroup" aria-label="배점">
+        <label><input type="radio" name="pts" value="2" checked><span>2점</span></label>
+        <label><input type="radio" name="pts" value="3"><span>3점</span></label></div></div>
+    </div>
+    <label for="options">선택지 (영어 선택지일 때만, 한 줄에 하나 · 비워도 됨)</label>
+    <textarea id="options" placeholder="① ...&#10;② ..."></textarea>
+    <div class="btns">
+      <button class="btn primary" type="submit">분석하기</button>
+      <button class="btn" type="button" id="sample">예시 지문 넣기</button>
+      <button class="btn" type="button" id="clear">지우기</button>
+    </div>
+    <p class="small mute" id="status">데이터를 불러오는 중…</p>
+  </form>
+  <div class="card" id="result" aria-live="polite"><div class="empty">지문을 넣고 ‘분석하기’를 누르면 결과가 여기에 나옵니다.</div></div>
+</div></section>
+
+<style>
+.marked{font-family:"Source Serif 4",Georgia,serif;font-size:17px;line-height:1.9;max-width:78ch}
+.marked .sent{padding:1px 0}.marked .sent.long{background:var(--red-soft)}
+.marked sup{font-family:"Noto Sans KR";font-size:11px;color:var(--mute);margin-right:3px}
+.marked u{text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:3px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:var(--mute);margin:0 0 12px}
+.legend i{display:inline-block;width:22px;height:10px;vertical-align:middle;margin-right:6px;border-radius:3px}
+</style>
+<section class="band" id="markBand" hidden style="padding-top:0"><div class="wrap">
+  <h2>지문 표시</h2>
+  <div class="legend"><span><i style="border-bottom:2px solid var(--red);height:8px"></i>저빈도 어휘 (Zipf &lt; 4)</span><span><i style="background:var(--red-soft)"></i>30단어 이상 긴 문장</span><span>위첨자 = 문장 번호·단어 수</span></div>
+  <div class="marked" id="marked"></div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(16px,3vw,36px)}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+#aiText{white-space:pre-wrap;min-height:3em}
+pre{background:var(--panel);border-radius:10px;padding:12px;font-size:12.5px;overflow-x:auto;margin:10px 0}
+</style>
+<section class="band" id="outBand" hidden style="padding-top:0"><div class="wrap two">
+  <div class="card" id="aiCard" hidden>
+    <h2>AI 해설</h2>
+    <p class="small mute">계산된 수치만 근거로 Claude가 교사용 해설을 씁니다. 수치를 새로 만들지 않도록 지시했습니다.</p>
+    <button class="btn" id="aiBtn" type="button">AI 해설 받기</button>
+    <p id="aiText"></p>
+  </div>
+  <div class="card">
+    <h2>SKILL 스키마로 내보내기</h2>
+    <p class="small mute">csat-reading-feature-extractor SKILL의 출력 스키마와 같은 열 순서입니다. 없는 값은 null.</p>
+    <pre id="csv"></pre>
+    <div class="btns"><button class="btn" id="copyBtn" type="button">CSV 복사</button><button class="btn" id="saveBtn" type="button" hidden>CSV 파일로 저장</button></div>
+    <p class="small mute" id="copyMsg"></p>
+  </div>
+</div></section>
+
+<style>
+.trust .r{display:grid;grid-template-columns:9em 1fr 3.6em;gap:10px;align-items:center;margin:7px 0;font-size:14.5px}
+.trust h3{font-size:15px;margin:18px 0 4px}
+.foot{font-size:13.5px;color:var(--mute);max-width:80ch}
+</style>
+<section class="band" style="background:var(--panel)"><div class="wrap two trust">
+  <div>
+    <h2>이 예측을 얼마나 믿을 수 있나</h2>
+    <p>시험 하나를 통째로 빼고 학습한 뒤 그 시험을 맞히는 방식(24회 반복)으로 검증했습니다. 문항 유형과 배점만으로 대부분이 설명되고, 지문 텍스트 특성을 더해도 정확도는 거의 오르지 않았습니다.</p>
+    <h3>고오답(TOP15) 분류 · AUC</h3><div id="tAuc"></div>
+    <h3>오답률 예측 · 평균 절대 오차(%p)</h3><div id="tMae"></div>
+  </div>
+  <div class="foot">
+    <h3 style="color:var(--ink)">읽기 전에</h3>
+    <p>오답률은 EBSi ‘역대 등급컷/오답률 TOP15’로, 수험생이 입력한 답을 바탕으로 한 추정치입니다. 평가원은 공식 문항별 오답률을 공개하지 않습니다. 시험마다 상위 15문항만 공개되므로 ‘예상 오답률’은 고오답 문항들 사이에서의 값입니다.</p>
+    <p>텍스트 특성의 백분위는 같은 유형의 기출 지문과 비교한 위치일 뿐이며, 그 특성이 문항을 어렵게 만든다는 인과 관계를 뜻하지 않습니다.</p>
+    <p>토큰·문장·음절 규칙은 분석 파이프라인(Python)과 같고, 672개 지문에서 두 계산 결과가 모두 일치하는 것을 확인했습니다. 지문 원문은 저장하거나 전송하지 않습니다(AI 해설을 누를 때만 Claude에 보냅니다).</p>
+  </div>
+</div></section>
+
+<script src="features.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LABEL = {word_count:"단어 수",mean_sentence_length_words:"평균 문장 길이",max_sentence_length_words:"최장 문장 길이",type_token_ratio:"TTR",mattr_50:"MATTR(50)",mean_word_length_chars:"평균 단어 길이",long_word_ratio_7plus:"7자 이상 단어 비율",syllables_per_word:"단어당 음절",polysyllable_ratio_3plus:"3음절 이상 비율",flesch_reading_ease:"FRE(가독성)",fk_grade_level:"FK 학년 수준",mean_zipf:"평균 어휘 빈도(Zipf)",rare_word_ratio_zipf_lt4:"저빈도 어휘 비율",subordinators_per_sentence:"문장당 종속 접속어",option_mean_words:"선택지 평균 길이"};
+const FMT = {word_count:0,max_sentence_length_words:0,mean_sentence_length_words:1,flesch_reading_ease:1,fk_grade_level:1,mean_word_length_chars:2,syllables_per_word:2,mean_zipf:2,subordinators_per_sentence:2,option_mean_words:1};
+const fmt = (k, v) => v == null ? "null" : (k.endsWith("ratio") || k.includes("ratio_") || k === "type_token_ratio" || k === "mattr_50") ? v.toFixed(3) : v.toFixed(FMT[k] ?? 3);
+const NO_OPTIONS = new Set(["order","long_order","graph","grammar","vocabulary","irrelevant","insertion","long_vocab"]);
+const SAMPLE = "When people assemble a piece of furniture themselves, they tend to value it more highly than an identical item that arrives already built. Researchers have described this tendency as a kind of effort justification: the labor we invest becomes part of what we think we own. Interestingly, the effect disappears when the task is left unfinished or when people are asked to take apart what they have built. This suggests that it is not effort alone but completed effort that inflates value. The same principle may explain why learners often prefer study methods that feel productive, such as rewriting notes, over methods that are more effective but less satisfying, such as testing themselves. Because the sense of completion is immediately rewarding, we can mistake the feeling of having worked for evidence of having learned. Teachers who understand this can design tasks in which the satisfying moment of completion arrives only after genuine retrieval.";
+let LEX, MODEL, REF, EX, last = null;
+
+async function load() {
+  const get = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); };
+  $("status").textContent = "어휘 사전(1.1MB)과 모델을 불러오는 중…";
+  [LEX, MODEL, REF] = await Promise.all([get("data/lexicon.json"), get("data/model.json"), get("data/reference.json")]);
+  EX = CSATFeatures.makeExtractor(LEX);
+  const sel = $("itemno");
+  sel.innerHTML = Object.entries(MODEL.items).map(([no, s]) => `<option value="${no}">${no}번 · ${esc(s.type_ko)}</option>`).join("");
+  sel.value = "22";
+  $("status").textContent = `준비됨 · 학습 데이터 ${MODEL.n_exams}회 시험, ${MODEL.n_items}문항 (오답률 공개 ${MODEL.n_rated}문항)`;
+  renderTrust();
+}
+
+function cleanPassage(raw) {
+  const lines = raw.split(/\r?\n/).filter(l => !/^\s*[*＊※]/.test(l)).filter(l => {
+    const L = l.match(/[A-Za-z가-힣]/g) || []; const h = L.filter(c => /[가-힣]/.test(c)).length;
+    return !L.length || h / L.length <= 0.3; });
+  let t = "";
+  for (const ln of lines.map(s => s.trim()).filter(Boolean)) t += (t.endsWith("-") && /^[a-z]/.test(ln)) ? ln : (t ? " " : "") + ln;
+  return t.replace(/\(\s*[①②③④⑤]\s*\)/g, " ").replace(/[①②③④⑤]/g, " ").replace(/\(\s*[a-eA-D]\s*\)/g, " ")
+          .replace(/\[\s*3\s*점\s*\]/g, " ").replace(/_{2,}/g, " ").replace(/[가-힣]/g, "").replace(/\s+/g, " ").trim();
+}
+
+function predict(part, type, x) {
+  let z = part.intercept;
+  part.categories.forEach((c, i) => { if (c === type) z += part.coef[i]; });
+  const contrib = {};
+  part.numeric.forEach((f, j) => { const c = part.coef[part.categories.length + j] * (x[f] - part.mean[j]) / part.scale[j]; z += c; contrib[f] = c; });
+  return { z, contrib };
+}
+const sig = z => 1 / (1 + Math.exp(-z));
+function pctile(arr, v) { if (!arr || !arr.length) return null; let lo = 0, eq = 0; for (const a of arr) { if (a < v) lo++; else if (a === v) eq++; } return (lo + eq / 2) / arr.length * 100; }
+
+function analyse() {
+  const raw = $("passage").value, no = $("itemno").value, item = MODEL.items[no], type = item.type;
+  const pts = +document.querySelector("input[name=pts]:checked").value;
+  const text = cleanPassage(raw), warn = [];
+  if (!text) { $("result").innerHTML = '<div class="empty">영어 지문을 넣어 주세요.</div>'; return; }
+  const f = EX.ruleFeatures(text);
+  if (f.sentence_count < 2) warn.push("문장이 2개 미만이라 가독성·어휘 다양성 해석에 주의하세요.");
+  if (f.word_count < 80) warn.push(`단어 ${f.word_count}개: 기출 지문(대개 100~380단어)보다 짧습니다.`);
+  if (raw !== text && /[가-힣①-⑤*]/.test(raw)) warn.push("한국어·각주·번호 표시를 지우고 분석했습니다.");
+  const opt = $("options").value.trim();
+  if (NO_OPTIONS.has(type)) f.option_mean_words = 0;
+  else if (opt && /[가-힣]/.test(opt)) f.option_mean_words = 0;
+  else if (opt) f.option_mean_words = EX.tokenize(opt).length / 5;
+  else { f.option_mean_words = item.median_option_words; if (item.median_option_words > 0) warn.push(`선택지를 넣지 않아 같은 번호 기출의 중앙값(${item.median_option_words}단어)을 썼습니다.`); }
+  f.points = pts;
+  const M = MODEL.models;
+  const pT = sig(predict(M.TYPE.cls, type, f).z), L = predict(M.LITE.cls, type, f), pL = sig(L.z);
+  const rT = predict(M.TYPE.reg, type, f).z, rL = predict(M.LITE.reg, type, f).z;
+  last = { no, item, pts, f, pT, pL, rT, rL, contrib: L.contrib, warn, text };
+  renderResult(); renderMarked(); renderCsv();
+  $("markBand").hidden = false; $("outBand").hidden = false; $("aiText").textContent = "";
+}
+
+function renderResult() {
+  const { no, item, pts, f, pT, pL, rT, rL, contrib, warn } = last, mae = MODEL.metrics.mae.LITE;
+  const keys = Object.keys(LABEL), ref = REF[item.type] || {};
+  const rows = keys.map(k => {
+    const p = pctile(ref[k], f[k]), c = contrib[k] ?? 0;
+    return `<tr><td>${LABEL[k]}</td><td class="num">${fmt(k, f[k])}</td><td><div class="pct"><div class="track"><div class="fill${p >= 80 ? " red" : ""}" style="width:${p ?? 0}%"></div></div><span>${p == null ? "–" : Math.round(p)}</span></div></td><td class="contrib${c > 0.05 ? " up" : ""}">${c >= 0 ? "+" : "−"}${Math.abs(c).toFixed(2)}</td></tr>`; }).join("");
+  const d = (pL - pT) * 100;
+  $("result").innerHTML = `
+    <div class="big">
+      <div><div class="k">고오답(오답률 TOP15) 가능성</div><div class="v ${pL >= .5 ? "red" : ""}">${Math.round(pL * 100)}%</div><div class="s">${no}번 ${esc(item.type_ko)} · ${pts}점 · 같은 번호 기출 ${Math.round(item.top15_share * 100)}%가 TOP15</div></div>
+      <div><div class="k">TOP15에 든다면 예상 오답률</div><div class="v">${rL.toFixed(0)}%</div><div class="s">오차 범위 약 ±${mae.toFixed(1)}%p${item.mean_wrong_rate ? ` · 같은 번호 기출 평균 ${item.mean_wrong_rate.toFixed(1)}%` : ""}</div></div>
+    </div>
+    <div class="cmp">
+      <div class="r"><span>유형+배점만</span><div class="track"><div class="fill" style="width:${pT * 100}%"></div></div><span class="num">${Math.round(pT * 100)}%</span></div>
+      <div class="r"><span>+ 지문 특성</span><div class="track"><div class="fill red" style="width:${pL * 100}%"></div></div><span class="num">${Math.round(pL * 100)}%</span></div>
+      <p class="small mute" style="margin:4px 0 0">지문 특성이 바꾼 폭: ${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}%p (오답률 ${(rL - rT) >= 0 ? "+" : "−"}${Math.abs(rL - rT).toFixed(1)}%p)</p>
+    </div>
+    <table><thead><tr><th>특성</th><th class="num">값</th><th>같은 유형 기출 중 백분위</th><th>기여(logit, 전체 평균 대비)</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="small mute" style="margin:8px 0 0">기여값은 서로 얽힌 특성들 사이에 나뉜 값이라, 하나씩 떼어 원인으로 읽지 마세요.</p>
+    ${warn.length ? `<ul class="warn">${warn.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}`;
+}
+
+function renderMarked() {
+  const sents = CSATFeatures.splitSentences(last.text);
+  $("marked").innerHTML = sents.map((s, i) => {
+    const n = EX.tokenize(s).length;
+    const body = s.split(/(\s+)/).map(chunk => {
+      const words = EX.tokenize(chunk); if (!words.length) return esc(chunk);
+      const rare = words.some(w => EX.zipf(w) < 4);
+      return rare ? `<u>${esc(chunk)}</u>` : esc(chunk); }).join("");
+    return `<span class="sent${n >= 30 ? " long" : ""}"><sup>${i + 1}·${n}</sup>${body}</span> `; }).join("");
+}
+
+function csvRow() {
+  const { no, item, f, warn } = last;
+  const head = "item_id,exam_year,exam_type,question_number,question_type,word_count,sentence_count,mean_sentence_length_words,unique_word_count,type_token_ratio,mean_word_length_chars,long_word_ratio_7plus,flesch_reading_ease,incorrect_answer_rate,rate_unit,source_reference,warnings";
+  const v = ["DEMO_001", "null", "null", no, item.type, f.word_count, f.sentence_count, f.mean_sentence_length_words.toFixed(2), f.unique_word_count,
+    f.type_token_ratio.toFixed(4), f.mean_word_length_chars.toFixed(4), f.long_word_ratio_7plus.toFixed(4), f.flesch_reading_ease.toFixed(2),
+    "null", "null", "null", `"${warn.join(" / ").replace(/"/g, "'")}"`];
+  return head + "\n" + v.join(",");
+}
+function renderCsv() { $("csv").textContent = csvRow(); }
+
+function renderTrust() {
+  const m = MODEL.metrics, lab = { BASELINE: "기준(평균)", TEXT: "텍스트만", TYPE: "유형+배점", LITE: "이 데모 모델" };
+  const bars = (obj, max, dec, goodHigh) => Object.keys(lab).map(k => `<div class="r"><span>${lab[k]}</span><div class="track"><div class="fill${k === "LITE" ? " red" : ""}" style="width:${obj[k] / max * 100}%"></div></div><span class="num">${obj[k].toFixed(dec)}</span></div>`).join("");
+  $("tAuc").innerHTML = bars(m.auc, 1, 3); $("tMae").innerHTML = bars(m.mae, 10, 2);
+}
+
+async function aiExplain() {
+  const sample = await claude.use("sample"); if (!sample || !last) return;
+  const { no, item, pts, f, pT, pL, rL, contrib } = last, ref = REF[item.type] || {};
+  const rows = Object.keys(LABEL).map(k => `${LABEL[k]}: ${fmt(k, f[k])} (같은 유형 기출 백분위 ${Math.round(pctile(ref[k], f[k]) ?? 0)}, 모델 기여 ${(contrib[k] ?? 0).toFixed(2)})`).join("\n");
+  const prompt = `너는 고등학교 영어 교사를 돕는 분석 보조다. 아래는 수능 영어 독해 지문 하나를 규칙 기반으로 계산한 특성과, 기출 24회로 학습한 로지스틱 회귀 모델의 결과다.
+규칙: (1) 아래에 주어진 숫자만 인용하고 새 수치를 만들지 마라. (2) 특성과 난이도의 관계를 인과로 단정하지 마라. (3) 모델은 문항 유형과 배점에 크게 의존하고 지문 특성의 추가 설명력은 작다는 점을 반영하라. (4) 한국어로, 제목 없이 3개의 짧은 문단으로: ① 같은 유형 기출과 비교해 눈에 띄는 특성 2~3개, ② 예측을 어떻게 읽어야 하는지, ③ 이 지문으로 수업할 때 짚을 점 1가지(지문 내용에서 구체적 근거).
+문항: ${no}번 ${item.type_ko}, ${pts}점. 고오답 확률(유형+배점만) ${Math.round(pT * 100)}%, 지문 특성 반영 ${Math.round(pL * 100)}%. 예상 오답률 ${rL.toFixed(0)}% (평균 오차 ±${MODEL.metrics.mae.LITE.toFixed(1)}%p).
+특성:
+${rows}
+지문:
+${last.text}`;
+  $("aiBtn").disabled = true; $("aiText").textContent = "해설을 쓰는 중…";
+  try { await sample(prompt, { onText: ({ text }) => { $("aiText").textContent = text; } }); }
+  catch (e) { $("aiText").textContent = e && e.code === "rate_limited" ? "요청이 많아 잠시 뒤 다시 눌러 주세요." : "AI 해설을 받지 못했습니다."; }
+  finally { $("aiBtn").disabled = false; }
+}
+
+$("f").addEventListener("submit", e => { e.preventDefault(); if (EX) analyse(); });
+$("sample").addEventListener("click", () => { $("passage").value = SAMPLE; $("itemno").value = "22"; $("options").value = ""; if (EX) analyse(); });
+$("clear").addEventListener("click", () => { $("passage").value = ""; $("options").value = ""; $("result").innerHTML = '<div class="empty">지문을 넣고 ‘분석하기’를 누르면 결과가 여기에 나옵니다.</div>'; $("markBand").hidden = true; $("outBand").hidden = true; });
+$("itemno").addEventListener("change", () => { const s = MODEL.items[$("itemno").value]; document.querySelector(`input[name=pts][value="${s.points3_share > .5 ? 3 : 2}"]`).checked = true; if (last && $("passage").value.trim()) analyse(); });
+document.querySelectorAll("input[name=pts]").forEach(r => r.addEventListener("change", () => { if (last && $("passage").value.trim()) analyse(); }));
+$("aiBtn").addEventListener("click", aiExplain);
+$("copyBtn").addEventListener("click", async () => { try { await navigator.clipboard.writeText(csvRow()); $("copyMsg").textContent = "복사했습니다."; } catch { $("copyMsg").textContent = "복사가 막혀 있습니다. 위 텍스트를 직접 선택해 복사하세요."; } });
+$("saveBtn").addEventListener("click", async () => { const d = await claude.use("downloads"); if (!d) return; try { await d.save({ filename: "csat_features_demo.csv", data: csvRow() }); $("copyMsg").textContent = "저장했습니다."; } catch { $("copyMsg").textContent = "저장이 취소되었습니다."; } });
+if (window.claude && claude.use) {
+  claude.use("sample").then(s => { if (s) $("aiCard").hidden = false; });
+  claude.use("downloads").then(d => { if (d) $("saveBtn").hidden = false; });
+}
+load().catch(e => { $("status").textContent = "데이터를 불러오지 못했습니다: " + e.message; });
+}
+</script>
+</body>
+</html>

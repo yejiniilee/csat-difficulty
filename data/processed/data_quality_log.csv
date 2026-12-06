@@ -1,0 +1,13 @@
+check,value
+duplicate item_id,0
+items,672
+exams,24
+exams without 28 items,0
+"items with wrong_rate (TOP15, reading)",356
+EBSi reading items not matched to a PDF item,0
+wrong_rate outside 0-100,0
+EBSi rows where wrong_rate != 100 - share choosing the answer (>0.15),0
+EBSi exams without exactly 15 rows,0
+points: PDF [3점] mark agrees with EBSi (of rated items),356/356
+passages with < 2 sentences,0
+"words not in CMU dict (heuristic syllables), total",685
